@@ -1,0 +1,14 @@
+folder_id      = "b1gxxxxxxxxxxxxxxxx"
+vm_name        = "future-dev-vm"
+zone           = "ru-central1-a"
+cores          = 2
+memory         = 4
+subnet_id      = "e9bxxxxxxxxxxxxxxxx"
+ssh_public_key = "ssh-ed25519 AAAA... user@host"
+image_id       = "fd8xxxxxxxxxxxxxxxx"
+boot_disk_size = 10
+disk_size      = 20
+disk_type      = "network-hdd"
+platform_id    = "standard-v3"
+enable_nat     = true
+ssh_user       = "ubuntu"

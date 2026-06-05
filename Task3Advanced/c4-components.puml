@@ -1,0 +1,41 @@
+@startuml c4-components
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Платформа данных и витрины. Уровень компонентов
+
+Container_Boundary(platform, "Платформа данных и интеграции") {
+
+  Component(event_gateway, "Event Gateway", "Kafka Connect / custom", "Приём и маршрутизация доменных событий")
+  Component(schema_registry, "Schema Registry", "Apicurio", "Хранение и валидация Avro/Protobuf схем")
+  Component(dlq_handler, "DLQ Handler", "Сервис", "Обработка poison messages, повторная доставка")
+  Component(stream_engine, "Stream Engine", "Apache Flink", "Оконные агрегации, потоковые join")
+  Component(batch_ingest, "Batch Ingest", "Airflow / dbt", "Пакетная загрузка из legacy DWH")
+  Component(product_registry, "Data Product Registry", "Сервис", "Реестр контрактов data products")
+  Component(query_federation, "Query Federation", "Trino / Presto", "Единый SQL-доступ к витринам доменов")
+  Component(lineage, "Lineage Collector", "OpenLineage", "Сбор lineage для каталога")
+  Component(acl_adapter, "ACL Adapter", "Сервис", "Трансформация legacy-моделей DWH в доменные события")
+}
+
+Container_Ext(event_bus, "Event Bus", "Kafka", "Шина событий")
+Container_Ext(dwh, "Legacy DWH", "SQL Server 2008", "Источник batch-данных на этапе миграции")
+Container_Ext(catalog, "Каталог данных", "Data Catalog", "Публикация метаданных")
+Container_Ext(portal, "Портал самообслуживания", "Web", "Self-service BI")
+Container_Ext(domain_stores, "Domain Data Stores", "Lakehouse", "Medical, Finance, AI, Partners")
+
+Rel(event_bus, event_gateway, "Consumes/Publishes")
+Rel(event_gateway, schema_registry, "Валидация схем")
+Rel(event_gateway, dlq_handler, "Ошибки доставки")
+Rel(event_gateway, stream_engine, "Потоки для обработки")
+Rel(stream_engine, domain_stores, "Запись агрегатов")
+Rel(batch_ingest, dwh, "Extract (CDC/batch)")
+Rel(batch_ingest, acl_adapter, "Нормализация")
+Rel(acl_adapter, event_gateway, "Публикация доменных событий")
+Rel(product_registry, catalog, "Метаданные products")
+Rel(query_federation, domain_stores, "Federated queries")
+Rel(portal, query_federation, "Запросы отчётов")
+Rel(portal, catalog, "Поиск datasets")
+Rel(lineage, stream_engine, "События pipeline")
+Rel(lineage, batch_ingest, "События pipeline")
+Rel(lineage, catalog, "Lineage graph")
+
+@enduml

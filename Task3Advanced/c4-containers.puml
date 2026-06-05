@@ -1,0 +1,61 @@
+@startuml c4-containers
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Целевая архитектура «Будущее 2.0» (3 года). Уровень контейнеров
+
+Person(business_user, "Бизнес-пользователь", "Аналитик, руководитель")
+Person(clinic_staff, "Сотрудник клиники", "Врач, оператор")
+Person(customer, "Клиент", "Пациент, клиент банка")
+
+System_Boundary(future, "Экосистема «Будущее 2.0»") {
+
+  System_Boundary(analytics, "Аналитика и витрина данных") {
+    Container(portal, "Портал самообслуживания", "Web", "Отчёты и KPI без медкарт")
+    Container(catalog, "Каталог и управление данными", "Сервис", "Метаданные, доступ, аудит")
+  }
+
+  System_Boundary(domains, "Бизнес-домены") {
+    Container(clinical, "Клиническая система", "Микросервисы", "Приёмы, расписание, медкарты")
+    Container(fintech_svc, "Финтех-сервисы", "Go, Java", "Счета, кредиты, платежи")
+    Container(ai_svc, "ИИ-сервисы", "Python", "Диагностика, рекомендации")
+    Container(partner_svc, "Интеграции с партнёрами", "API, события", "Фарма, оборудование")
+
+    Container(domain_dp, "Продукты данных доменов", "Lakehouse", "Medical, Finance, AI, Partners")
+  }
+
+  System_Boundary(platform, "Платформа данных") {
+    Container(event_bus, "Шина событий", "Kafka", "Доменные события, реестр схем")
+    Container(stream_proc, "Потоковая обработка", "Flink", "Витрины почти в реальном времени")
+  }
+
+  System_Boundary(legacy, "Мосты совместимости") {
+    Container(acl, "Антикоррупционный слой", "Сервисы", "Изоляция от устаревших моделей")
+    ContainerDb(legacy_stack, "Legacy-ландшафт", "SQL Server, Camel, PowerBuilder", "DWH и синхронные интеграции, выводятся")
+  }
+}
+
+' Пользователи
+Rel(business_user, portal, "Отчёты, KPI")
+Rel(clinic_staff, clinical, "Приёмы, учёт")
+Rel(customer, clinical, "Медобслуживание")
+Rel(customer, fintech_svc, "Банковские операции")
+
+' Аналитика
+Rel(portal, catalog, "Поиск наборов данных")
+Rel(portal, domain_dp, "Читает агрегаты")
+
+' Событийная интеграция
+Rel(clinical, event_bus, "События", "пациент, приём")
+Rel(fintech_svc, event_bus, "События", "кредит, платёж")
+Rel(ai_svc, event_bus, "События", "диагностика ИИ")
+Rel(partner_svc, event_bus, "События", "заказы, ТО")
+
+Rel(event_bus, stream_proc, "Потоки")
+Rel(stream_proc, domain_dp, "Обновление витрин")
+
+' Миграция от legacy
+Rel(clinical, acl, "Batch / миграция")
+Rel(fintech_svc, acl, "Batch / миграция")
+Rel(acl, legacy_stack, "Адаптация")
+
+@enduml
