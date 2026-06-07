@@ -1,0 +1,99 @@
+stages:
+  - plan
+  - apply
+
+variables:
+  TF_IN_AUTOMATION: "true"
+
+.terraform:
+  image:
+    name: hashicorp/terraform:1.5.7
+    entrypoint: [""]
+  before_script:
+    - cd "Task2Advanced/envs/${ENV}"
+  variables:
+    AWS_ACCESS_KEY_ID: $YC_S3_ACCESS_KEY
+    AWS_SECRET_ACCESS_KEY: $YC_S3_SECRET_KEY
+    YC_TOKEN: $YC_TOKEN
+
+.plan_template:
+  extends: .terraform
+  stage: plan
+  script:
+    - terraform init -backend-config=backend.hcl -input=false
+    - terraform plan -var-file=${ENV}.tfvars -input=false -out=tfplan
+  artifacts:
+    paths:
+      - Task2Advanced/envs/${ENV}/tfplan
+    expire_in: 7 days
+
+plan:dev:
+  extends: .plan_template
+  variables:
+    ENV: dev
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Task2Advanced/**/*
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+plan:stage:
+  extends: .plan_template
+  variables:
+    ENV: stage
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Task2Advanced/**/*
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+plan:prod:
+  extends: .plan_template
+  variables:
+    ENV: prod
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Task2Advanced/**/*
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+.apply_template:
+  extends: .terraform
+  stage: apply
+  script:
+    - terraform init -backend-config=backend.hcl -input=false
+    - terraform plan -var-file=${ENV}.tfvars -input=false -out=tfplan
+    - terraform apply -input=false tfplan
+  when: manual
+  environment:
+    name: $ENV
+
+apply:dev:
+  extends: .apply_template
+  variables:
+    ENV: dev
+  needs:
+    - plan:dev
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+
+apply:stage:
+  extends: .apply_template
+  variables:
+    ENV: stage
+  needs:
+    - plan:stage
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+
+apply:prod:
+  extends: .apply_template
+  variables:
+    ENV: prod
+  needs:
+    - plan:prod
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
